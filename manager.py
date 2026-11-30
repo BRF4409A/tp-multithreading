@@ -9,14 +9,18 @@ AUTHKEY = b"secret"
 task_queue = Queue()
 result_queue = Queue()
 
+
 def get_task_queue():
     return task_queue
+
 
 def get_result_queue():
     return result_queue
 
+
 class QueueManager(BaseManager):
     pass
+
 
 class QueueClient:
     def __init__(self, host=HOST, port=PORT, authkey=AUTHKEY):
@@ -28,6 +32,7 @@ class QueueClient:
 
         self.task_queue = self.manager.get_task_queue()
         self.result_queue = self.manager.get_result_queue()
+
 
 if __name__ == "__main__":
     QueueManager.register("get_task_queue", callable=get_task_queue)

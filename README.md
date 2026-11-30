@@ -1,4 +1,4 @@
-Ce dépot concerne la mise en place d'une architecture avec pour objectif de faire faire des tâches à des "Minion" pour le "Boss" en utilisant le module multiprocessing de python. 
+Ce dépot concerne la mise en place d'une architecture avec pour objectif de faire faire des tâches à des "Minion" pour le "Boss" en utilisant le module multiprocessing de python.
 
 le fichier task.py créer la classe Taskqui génère un pb mathématique aléatoire. Càd 2 matrices a et b puis résout x dans a @ x = b dans work()
 le fichier test_task.py fait un test unitaire qui vérifie le résultat de task.py
@@ -10,11 +10,11 @@ le fichier boss.py créer les tâches à faire puis les envoie à task_queue. En
 Pour lancer la commande il faut :
 0 - (Option) Si première fois pour vérifier l'environnement :
     python -m uv run python -m unittest test_task.py
-1 - ouvrir un terminal pour le serveur manager et exécuter : 
+1 - ouvrir un terminal pour le serveur manager et exécuter :
     python -m uv run python manager.py
-2 - ouvrir un terminal pour chacun des clients minions et exécuter : 
+2 - ouvrir un terminal pour chacun des clients minions et exécuter :
     python -m uv run python minion.py
-3 - ouvrir un terminal pour le client boss et executer pour chaque nouvelle demande : 
+3 - ouvrir un terminal pour le client boss et executer pour chaque nouvelle demande :
     python -m uv run python boss.py
 
 
@@ -26,7 +26,7 @@ Terminal 1 (Manager):
 
 1 - Avec un seul Minion
     Le Boss envoie les tâches à faire et le Minion les traitent une par une en les renvoyant dans l'ordre d'arriver au Boss
-    Exemple : 
+    Exemple :
         Terminal 2 (Minion):
         > python -m uv run python minion.py
         Minion prêt, en attente de tâches...
@@ -70,7 +70,7 @@ Terminal 1 (Manager):
 
 2 - Avec X Minions
     Le Boss envoie les tâches à faire et les Minions traitent chacun une tâche dans l'ordre d'arrivée et les renvoient au Boss. Si une tâche est plus longue que les autres alors elle ne sera pas bloquante et les autres Minions peuvent continuer de répondre au Boss --> Le Boss peut recevoir les tâches dans le désordre
-    Exemple : 
+    Exemple :
         Terminal 2 (Minion):
         > python -m uv run python minion.py
         Minion prêt, en attente de tâches...
@@ -122,7 +122,7 @@ Terminal 1 (Manager):
 
 3 - Avec X Minions et 2 Boss en même temps
     Les Boss envoient les tâches à faire et les Minions traitent chacun une tâche dans l'ordre d'arrivée et les renvoient. Les Boss vont recevoir le résultat des tâches mais pas focément de celles qu'il a envoyées car ils piochent dans la meme result_queue.
-    Exemple : 
+    Exemple :
         Terminal 2 (Minion):
         > python -m uv run python minion.py
         Minion prêt, en attente de tâches...

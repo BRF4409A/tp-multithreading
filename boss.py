@@ -1,6 +1,7 @@
 from manager import QueueClient
 from task import Task
 
+
 class Boss(QueueClient):
     def run(self, num_tasks=10):
         print(f"Boss : Envoi de {num_tasks} tâches...")
@@ -15,6 +16,7 @@ class Boss(QueueClient):
                 f"Boss : Résultat reçu pour la tâche {result.identifier} "
                 f"(de taille {result.size}) en {result.time:.3f} s"
             )
+
 
 if __name__ == "__main__":
     boss = Boss()
