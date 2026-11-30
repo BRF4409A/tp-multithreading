@@ -96,3 +96,5 @@ Le binaire C++ intègre un mode benchmark (`./build/low_level --bench`) permetta
 ### 3. Goulot d'étranglement réseau / JSON
 
 Sur de grandes matrices (ex. $2925 \times 2925$, soit ~8,5 millions de flottants), le calcul Eigen ne prend que `0.244 s`, tandis que l'aller-retour HTTP complet via `proxy.py` prend ~9 s : la sérialisation et le parsing JSON des matrices dominent largement le temps de calcul pur.
+
+Utilisation de l'IA pour la maj de README.md
