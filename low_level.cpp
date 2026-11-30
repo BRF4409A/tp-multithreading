@@ -1,5 +1,7 @@
 #include <chrono>
+#include <iomanip>
 #include <iostream>
+#include <omp.h>
 #include <string>
 #include <vector>
 
@@ -49,7 +51,7 @@ public:
     }
   }
 
-  // Résolution de a * x = b avec mesure du temps
+  // Resolution de a * x = b avec mesure du temps
   void work() {
     auto start = std::chrono::high_resolution_clock::now();
     x = a.partialPivLu().solve(b);
@@ -57,7 +59,7 @@ public:
     time = std::chrono::duration<double>(end - start).count();
   }
 
-  // Sérialisation vers JSON (string)
+  // Serialisation vers JSON (string)
   std::string to_json() const {
     std::vector<std::vector<double>> a_vec(size, std::vector<double>(size));
     std::vector<double> b_vec(size);
@@ -83,10 +85,93 @@ public:
   }
 };
 
-int main() {
+template <typename SolverFunc>
+void bench_solver(const std::string &name, const Eigen::MatrixXd &a,
+                  const Eigen::VectorXd &b, SolverFunc solver) {
+  auto start = std::chrono::high_resolution_clock::now();
+  Eigen::VectorXd x = solver(a, b);
+  auto end = std::chrono::high_resolution_clock::now();
+  double elapsed = std::chrono::duration<double>(end - start).count();
+  double rel_err = (a * x - b).norm() / b.norm();
+
+  std::cout << "| " << std::left << std::setw(22) << name << " | "
+            << std::fixed << std::setprecision(4) << std::setw(10) << elapsed
+            << " | " << std::scientific << std::setprecision(2) << rel_err
+            << " |\n";
+}
+
+void run_benchmark() {
+  int max_threads = omp_get_max_threads();
+  Eigen::setNbThreads(max_threads);
+
+  // 1. Comparaison des solveurs lineaires (taille 1000)
+  const int n_solver = 1000;
+  Task t_solver(n_solver);
+  std::cout << "\n=== 1. Comparaison des solveurs Eigen (size = " << n_solver
+            << ", threads = " << Eigen::nbThreads() << ") ===\n";
+  std::cout << "| Solveur                | Temps (s)  | Erreur rel. |\n";
+  std::cout << "|------------------------|------------|-------------|\n"
+            << std::flush;
+
+  bench_solver("partialPivLu", t_solver.a, t_solver.b,
+               [](const auto &a, const auto &b) -> Eigen::VectorXd {
+                 return a.partialPivLu().solve(b);
+               });
+  bench_solver("fullPivLu", t_solver.a, t_solver.b,
+               [](const auto &a, const auto &b) -> Eigen::VectorXd {
+                 return a.fullPivLu().solve(b);
+               });
+  bench_solver("householderQr", t_solver.a, t_solver.b,
+               [](const auto &a, const auto &b) -> Eigen::VectorXd {
+                 return a.householderQr().solve(b);
+               });
+  bench_solver("colPivHouseholderQr", t_solver.a, t_solver.b,
+               [](const auto &a, const auto &b) -> Eigen::VectorXd {
+                 return a.colPivHouseholderQr().solve(b);
+               });
+
+  // 2. Impact du multithreading OpenMP (taille 2500, partialPivLu)
+  const int n_omp = 2500;
+  Task t_omp(n_omp);
+  std::cout << "\n=== 2. Scaling OpenMP avec partialPivLu (size = " << n_omp
+            << ", max threads = " << max_threads << ") ===\n";
+  std::cout << "| Threads | Temps (s)  | Speedup |\n";
+  std::cout << "|---------|------------|---------|\n" << std::flush;
+
+  std::vector<int> candidates = {1, 2, 4, 8, 12, 16, max_threads};
+  double base_time = 0.0;
+  int last_tested = 0;
+
+  for (int threads : candidates) {
+    if (threads > max_threads || threads <= last_tested)
+      continue;
+    last_tested = threads;
+
+    Eigen::setNbThreads(threads);
+    auto start = std::chrono::high_resolution_clock::now();
+    Eigen::VectorXd x = t_omp.a.partialPivLu().solve(t_omp.b);
+    auto end = std::chrono::high_resolution_clock::now();
+    double elapsed = std::chrono::duration<double>(end - start).count();
+
+    if (threads == 1)
+      base_time = elapsed;
+    double speedup = base_time / elapsed;
+
+    std::cout << "| " << std::setw(7) << threads << " | " << std::fixed
+              << std::setprecision(4) << std::setw(10) << elapsed << " | "
+              << std::setprecision(2) << speedup << "x |\n" << std::flush;
+  }
+}
+
+int main(int argc, char *argv[]) {
+  if (argc > 1 && std::string(argv[1]) == "--bench") {
+    run_benchmark();
+    return 0;
+  }
+
   const std::string url = "http://127.0.0.1:8000";
-  std::cout << "Minion C++ prêt (threads Eigen : " << Eigen::nbThreads()
-            << "), en attente de tâches sur " << url << "..." << std::endl;
+  std::cout << "Minion C++ pret (threads Eigen : " << Eigen::nbThreads()
+            << "), en attente de taches sur " << url << "..." << std::endl;
 
   while (true) {
     cpr::Response get_res = cpr::Get(cpr::Url{url});
@@ -99,10 +184,10 @@ int main() {
     json data = json::parse(get_res.text);
     Task task(data);
 
-    std::cout << "[Minion C++] Calcul de la tâche " << task.identifier
+    std::cout << "[Minion C++] Calcul de la tache " << task.identifier
               << " (taille " << task.size << ")..." << std::endl;
     task.work();
-    std::cout << "[Minion C++] Tâche " << task.identifier << " terminée en "
+    std::cout << "[Minion C++] Tache " << task.identifier << " terminee en "
               << task.time << " s." << std::endl;
 
     cpr::Response post_res = cpr::Post(
