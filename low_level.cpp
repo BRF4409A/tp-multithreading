@@ -22,20 +22,14 @@ public:
 
   // Constructeur via size
   explicit Task(int size)
-      : identifier(0),
-        size(size),
-        a(Eigen::MatrixXd::Random(size, size)),
-        b(Eigen::VectorXd::Random(size)),
-        x(Eigen::VectorXd::Zero(size)),
+      : identifier(0), size(size), a(Eigen::MatrixXd::Random(size, size)),
+        b(Eigen::VectorXd::Random(size)), x(Eigen::VectorXd::Zero(size)),
         time(0.0) {}
 
   // Constructeur depuis un objet JSON
   explicit Task(const json &j)
       : identifier(j.at("identifier").get<int>()),
-        size(j.at("size").get<int>()),
-        a(size, size),
-        b(size),
-        x(size),
+        size(j.at("size").get<int>()), a(size, size), b(size), x(size),
         time(j.at("time").get<double>()) {
     const auto &ja = j.at("a");
     const auto &jb = j.at("b");
@@ -94,10 +88,9 @@ void bench_solver(const std::string &name, const Eigen::MatrixXd &a,
   double elapsed = std::chrono::duration<double>(end - start).count();
   double rel_err = (a * x - b).norm() / b.norm();
 
-  std::cout << "| " << std::left << std::setw(22) << name << " | "
-            << std::fixed << std::setprecision(4) << std::setw(10) << elapsed
-            << " | " << std::scientific << std::setprecision(2) << rel_err
-            << " |\n";
+  std::cout << "| " << std::left << std::setw(22) << name << " | " << std::fixed
+            << std::setprecision(4) << std::setw(10) << elapsed << " | "
+            << std::scientific << std::setprecision(2) << rel_err << " |\n";
 }
 
 void run_benchmark() {
@@ -159,7 +152,8 @@ void run_benchmark() {
 
     std::cout << "| " << std::setw(7) << threads << " | " << std::fixed
               << std::setprecision(4) << std::setw(10) << elapsed << " | "
-              << std::setprecision(2) << speedup << "x |\n" << std::flush;
+              << std::setprecision(2) << speedup << "x |\n"
+              << std::flush;
   }
 }
 
@@ -190,9 +184,9 @@ int main(int argc, char *argv[]) {
     std::cout << "[Minion C++] Tache " << task.identifier << " terminee en "
               << task.time << " s." << std::endl;
 
-    cpr::Response post_res = cpr::Post(
-        cpr::Url{url}, cpr::Body{task.to_json()},
-        cpr::Header{{"Content-Type", "application/json"}});
+    cpr::Response post_res =
+        cpr::Post(cpr::Url{url}, cpr::Body{task.to_json()},
+                  cpr::Header{{"Content-Type", "application/json"}});
 
     if (post_res.status_code != 200) {
       std::cerr << "Erreur POST (" << post_res.status_code
